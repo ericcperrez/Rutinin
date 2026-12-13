@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi limonero de tareas</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Organizador visual de tareas de casa, mantenimiento y día a día, con objetivos y premios.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍋</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Panel del árbol: progreso, nivel, racha -->
+    <aside class="garden" aria-label="Tu progreso">
+      <div class="garden-top">
+        <h1 class="brand">Mi limonero<br>de tareas</h1>
+        <p class="today" id="todayLabel"></p>
+      </div>
+
+      <figure class="tree-wrap">
+        <svg id="tree" viewBox="0 0 300 300" role="img" aria-labelledby="treeTitle">
+          <title id="treeTitle">Árbol que crece con tus puntos</title>
+        </svg>
+        <figcaption>
+          <span class="level-badge" id="levelBadge"></span>
+          <span class="level-name" id="levelName"></span>
+        </figcaption>
+      </figure>
+
+      <div class="xp">
+        <div class="xp-bar" role="progressbar" aria-label="Progreso al siguiente nivel" id="xpBar" aria-valuemin="0" aria-valuemax="100">
+          <span id="xpFill"></span>
+        </div>
+        <p class="xp-text" id="xpText"></p>
+      </div>
+
+      <dl class="stats">
+        <div><dt>Racha</dt><dd><span id="streak">0</span> <small>días 🔥</small></dd></div>
+        <div><dt>Para canjear</dt><dd><span id="wallet">0</span> <small>pts</small></dd></div>
+        <div><dt>Esta semana</dt><dd><span id="weekPts">0</span> <small>pts</small></dd></div>
+        <div><dt>Vencidas</dt><dd><span id="overdueCount">0</span></dd></div>
+      </dl>
+
+      <div class="file-actions">
+        <button class="btn btn-primary" id="exportBtn" type="button">Guardar para GitHub</button>
+        <label class="btn btn-ghost" for="fileInput">Cargar Excel</label>
+        <input type="file" id="fileInput" accept=".xlsx,.enc" hidden>
+        <button class="linkbtn" id="exportPlainBtn" type="button">Descargar Excel editable (sin cifrar)</button>
+        <p class="sync-note" id="syncNote"></p>
+        <p class="who"><span id="whoName"></span> <button class="linkbtn" id="logoutBtn" type="button">Cerrar sesión</button></p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <nav class="tabs" role="tablist" aria-label="Secciones">
+        <button role="tab" aria-selected="true" data-view="board" id="tab-board">Tablero</button>
+        <button role="tab" aria-selected="false" data-view="goals" id="tab-goals">Objetivos</button>
+        <button role="tab" aria-selected="false" data-view="rewards" id="tab-rewards">Premios</button>
+        <button role="tab" aria-selected="false" data-view="history" id="tab-history">Historial</button>
+      </nav>
+
+      <!-- Tablero -->
+      <section class="view" id="view-board" role="tabpanel" aria-labelledby="tab-board">
+        <div class="toolbar">
+          <div class="chips" id="catChips" aria-label="Filtrar por categoría"></div>
+          <input type="search" id="search" placeholder="Buscar tarea…" aria-label="Buscar tarea">
+        </div>
+        <div class="board" id="board"></div>
+      </section>
+
+      <!-- Objetivos -->
+      <section class="view" id="view-goals" role="tabpanel" aria-labelledby="tab-goals" hidden>
+        <header class="view-head">
+          <h2>Objetivos</h2>
+          <p>Cumple un objetivo y el bonus se suma solo, una vez por periodo. Cada objetivo cumplido esta semana cuelga un limón del árbol.</p>
+        </header>
+        <div class="goals" id="goals"></div>
+      </section>
+
+      <!-- Premios -->
+      <section class="view" id="view-rewards" role="tabpanel" aria-labelledby="tab-rewards" hidden>
+        <header class="view-head">
+          <h2>Premios</h2>
+          <p>Canjea los puntos que tienes disponibles. Algunos premios se desbloquean al subir de nivel.</p>
+        </header>
+        <div class="rewards" id="rewards"></div>
+        <h3 class="sub">Canjes realizados</h3>
+        <ul class="list" id="redeemList"></ul>
+      </section>
+
+      <!-- Historial -->
+      <section class="view" id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <header class="view-head">
+          <h2>Historial</h2>
+          <p>Cada casilla es un día de las últimas 20 semanas. Cuanto más verde, más puntos.</p>
+        </header>
+        <div class="heatmap-wrap"><div class="heatmap" id="heatmap"></div></div>
+        <div class="history-grid">
+          <div>
+            <h3 class="sub">Puntos por categoría (30 días)</h3>
+            <div class="catbars" id="catBars"></div>
+          </div>
+          <div>
+            <h3 class="sub">Últimas completadas</h3>
+            <ul class="list" id="logList"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle"></h3>
+      <p id="modalBody"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modalCancel" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="modalOk" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <canvas id="burst" aria-hidden="true"></canvas>
+
+  <div class="login" id="login">
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="login-mark" aria-hidden="true">🍋</div>
+      <h1>Mi limonero de tareas</h1>
+      <p class="login-sub">Acceso privado. Escribe tu nombre y la contraseña.</p>
+      <label for="loginUser">Tu nombre</label>
+      <input id="loginUser" name="username" autocomplete="username" required maxlength="40">
+      <label for="loginPass">Contraseña</label>
+      <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+      <label class="remember"><input type="checkbox" id="loginRemember"> Recordar en este dispositivo</label>
+      <p class="login-err" id="loginErr" role="alert" hidden></p>
+      <button class="btn btn-primary" id="loginBtn" type="submit">Entrar</button>
+    </form>
+  </div>
+</body>
+</html>
